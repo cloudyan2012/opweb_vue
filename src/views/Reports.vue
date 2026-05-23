@@ -9,9 +9,9 @@
   />
   <div v-if="reportList && reportList.length">
     <el-space v-loading="loading" direction="vertical" size="large" fill style="min-width: 99%;">
-    <tablereport :tableData="reportList" />
-    <chartreport :tableData="reportList" />
-  </el-space>
+     <tablereport :tableData="reportList" />
+     <chartreport :tableData="reportList" />
+    </el-space>
   </div>
   <div v-else style="text-align: center;"><el-text>暂无数据</el-text></div>
 </template>
