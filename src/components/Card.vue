@@ -1,5 +1,5 @@
 <template>
-    <el-card style="min-width: 340px; min-height: 130px;" shadow="always">
+    <el-card style="min-width: min(340px, calc(100vw - 32px)); max-width: 100%; min-height: 130px;" shadow="always">
       <template #header>
         <div class="card-header">
        <el-text class="mx-1" size="large">{{ title }}</el-text>
