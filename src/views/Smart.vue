@@ -1,12 +1,12 @@
 <template>
-  <el-space size="large" wrap style="align-items: start;">
+  <div class="smart-cards">
     <Card v-for="card in cards" :key="card.id" :title="card.title" >
       <component :is="card.name"></component>
     </Card>
     <Card title="我的电站">
       <mystation></mystation>
     </Card>
-</el-space>
+  </div>
   <div v-if="Msg">{{ Msg }}</div>
 </template>
 
@@ -49,3 +49,18 @@ return {cards,Msg};
   }
   }
 </script>
+
+<style scoped>
+.smart-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.smart-cards :deep(.el-card) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0 !important;
+}
+</style>

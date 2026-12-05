@@ -1,7 +1,4 @@
 <template>
-  <div v-if="error">
-    <el-text type="danger">{{ error }}</el-text>
-  </div>
   <el-space wrap>
     <el-text class="mx-1" type="info">
       房间温度：<el-text class="mx-1" type="success">{{ temp }}</el-text> °C
@@ -20,7 +17,6 @@ import { onMounted, ref } from "vue";
 const endpoint = "http://192.168.88.36/json?view=sensorupdate&tasknr=1";
 const temp = ref("--");
 const hum = ref("--");
-const error = ref("");
 
 const formatValue = (item) => {
   if (!item || !Number.isFinite(item.Value)) {
@@ -48,9 +44,8 @@ const fetchSensorData = async () => {
 
     temp.value = nextTemp;
     hum.value = nextHum;
-    error.value = "";
   } catch (requestError) {
-    error.value = `获取温湿度数据失败：${requestError.message}`;
+    console.error(requestError);
   }
 };
 

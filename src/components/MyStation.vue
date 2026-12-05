@@ -9,16 +9,6 @@
           充电电流：<el-text :type="currentColor">{{ current }}</el-text> A
         </el-text>
       </el-space>
-      <el-button
-        class="refresh-button"
-        circle
-        aria-label="刷新电站数据"
-        title="刷新电站数据"
-        :loading="refreshing"
-        @click="refreshCard"
-      >
-        ↻
-      </el-button>
     </header>
 
     <div class="chart-toolbar">
@@ -27,11 +17,11 @@
         <el-radio-button label="bar">电压柱状</el-radio-button>
       </el-radio-group>
       <el-select v-model="selectedRange" class="range-select" size="small" aria-label="时间范围">
-        <el-option label="当天" value="today" />
+        <el-option label="今天" value="today" />
         <el-option
           v-for="date in availableDates"
           :key="date"
-          :label="date === todayKey ? `当天 (${date})` : date"
+          :label="date === todayKey ? `今天 (${date})` : date"
           :value="date"
         />
         <el-option label="全部" value="all" />
@@ -57,9 +47,6 @@
     <footer class="chart-footer">
       共 {{ visibleSamples.length }} 采样点，最近更新 {{ lastUpdated || "--:--" }}
     </footer>
-    <div v-if="sensorError" class="error-message">
-      <el-text type="danger">{{ sensorError }}</el-text>
-    </div>
   </section>
 </template>
 
@@ -67,14 +54,14 @@
 import axios from "axios";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import echarts from "@/comm/echarts";
+import req from "@/comm/request";
 
 const sensorEndpoint = "http://192.168.88.36/json?view=sensorupdate&tasknr=2";
-const powerEndpoint = "https://op1.lan:10443/cgi-bin/spower";
 const voltage = ref("--");
 const current = ref("--");
-const sensorError = ref("");
 const chartError = ref("");
 const samples = ref([]);
+const recordDates = ref([]);
 const chartType = ref("line");
 const selectedRange = ref("today");
 const timeZone = ref(Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -87,7 +74,7 @@ let refreshTimer;
 const currentColor = computed(() => Number(current.value) < 0 ? "danger" : "success");
 const todayKey = computed(() => getTodayKey(timeZone.value));
 const availableDates = computed(() =>
-  [...new Set(samples.value.map((sample) => sample.date))]
+  [...new Set(recordDates.value)]
     .filter((date) => date !== todayKey.value)
     .sort()
 );
@@ -111,7 +98,7 @@ const estimatedEnergy = computed(() => {
   return (wattHours / 1000).toFixed(3);
 });
 const emptyMessage = computed(() => {
-  if (selectedRange.value === "today") return "当天暂无数据";
+  if (selectedRange.value === "today") return "今天暂无数据";
   if (selectedRange.value === "all") return "暂无数据";
   return `${selectedRange.value} 暂无数据`;
 });
@@ -336,27 +323,34 @@ async function fetchSensorData() {
     if (!Array.isArray(taskValues)) throw new Error("接口响应格式无效，未找到 TaskValues");
     voltage.value = formatSensorValue(taskValues.find((item) => item.Name === "Voltage"));
     current.value = formatSensorValue(taskValues.find((item) => item.Name === "Current"));
-    sensorError.value = "";
   } catch (requestError) {
-    sensorError.value = `获取电站实时数据失败：${requestError.message}`;
+    console.error(requestError);
   }
 }
 
 async function fetchPowerData() {
   try {
-    const response = await fetch(powerEndpoint, { cache: "no-store" });
-    if (!response.ok) throw new Error(`接口请求失败（HTTP ${response.status}）`);
-    const data = await response.json();
+    const data = await req.get("/spower");
     timeZone.value = data.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
     samples.value = parsePowerResponse(data);
-    lastUpdated.value = formatClock(Date.now(), timeZone.value);
+    recordDates.value = data.records
+      .map((record) => record.date)
+      .filter((date) => typeof date === "string" && date);
+    const latestSample = samples.value[samples.value.length - 1];
+    lastUpdated.value = latestSample
+      ? formatClock(latestSample.timestamp, timeZone.value)
+      : "";
     chartError.value = "";
   } catch (requestError) {
-    if (requestError instanceof TypeError && requestError.message.toLowerCase().includes("fetch")) {
+    if (
+      requestError instanceof TypeError && requestError.message.toLowerCase().includes("fetch") ||
+      typeof requestError === "string" && requestError.includes("获取返回码异常")
+    ) {
       chartError.value =
         "获取发电曲线失败：Failed to fetch。常见原因：自签名证书未信任（请在新标签页打开接口并信任证书）；跨域被拦截（需服务端返回 Access-Control-Allow-Origin 或同源部署）。";
     } else {
-      chartError.value = `获取发电曲线失败：${requestError.message}`;
+      const message = typeof requestError === "string" ? requestError : requestError.message;
+      chartError.value = `获取发电曲线失败：${message}`;
     }
   }
 }
@@ -408,11 +402,6 @@ onBeforeUnmount(() => {
 
 .station-readings {
   min-width: 0;
-}
-
-.refresh-button {
-  flex: 0 0 auto;
-  color: #2563eb;
 }
 
 .chart-toolbar {
