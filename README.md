@@ -27,3 +27,7 @@ npm run dev
 ```sh
 npm run build
 ```
+
+### Manual Server Deployment
+
+After building, upload `dist/index.html` and the contents of `dist/assets/` to the server web root, overwriting matching files. Do not overwrite or delete `cgi-bin/`.
