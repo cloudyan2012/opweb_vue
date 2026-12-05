@@ -24,4 +24,14 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     },
   },
+  server: {
+    proxy: {
+      // 开发环境下把 /cgi-bin 转发到路由器，保持与线上同源路径一致
+      '/cgi-bin': {
+        target: 'https://192.168.88.254:10443',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
 })

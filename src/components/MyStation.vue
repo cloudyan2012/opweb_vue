@@ -45,7 +45,7 @@
     </div>
 
     <footer class="chart-footer">
-      共 {{ visibleSamples.length }} 采样点，最近更新 {{ lastUpdated || "--:--" }}
+      图表共 {{ visibleSamples.length }} 采样点，更新于 {{ lastUpdated || "--:--" }}
     </footer>
   </section>
 </template>
@@ -56,7 +56,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import echarts from "@/comm/echarts";
 import req from "@/comm/request";
 
-const sensorEndpoint = "http://192.168.88.36/json?view=sensorupdate&tasknr=2";
+// 走同源 CGI 代理：HTTPS 页面直接请求 HTTP 接口会被浏览器当作混合内容拦截
+const sensorEndpoint = "/cgi-bin/sensor?tasknr=2";
 const voltage = ref("--");
 const current = ref("--");
 const chartError = ref("");

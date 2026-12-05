@@ -14,7 +14,9 @@
 import axios from "axios";
 import { onMounted, ref } from "vue";
 
-const endpoint = "http://192.168.88.36/json?view=sensorupdate&tasknr=1";
+// 走同源 CGI 代理：页面部署在 HTTPS(10443) 上，直接请求 HTTP 接口会被浏览器
+// 当作混合内容(Mixed Content)拦截，必须经由路由器上的 /cgi-bin/sensor 转发
+const endpoint = "/cgi-bin/sensor?tasknr=1";
 const temp = ref("--");
 const hum = ref("--");
 
