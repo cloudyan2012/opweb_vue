@@ -70,6 +70,8 @@
 import { ref, onMounted, reactive } from "vue";
 import req from "@/comm/request";
 import { ElMessage, ElMessageBox } from "element-plus";
+// 命令式调用的组件不会被 unplugin 自动引入样式，需手动引入，否则确认框无样式
+import "element-plus/es/components/message-box/style/css";
 
 export default {
   setup() {
