@@ -4,6 +4,7 @@
   </el-text>
   <el-text class="mx-1" type="info"> 运行时间：<el-text class="mx-1" type="success">{{ runtime_op }}</el-text>
   </el-text>
+  <el-text v-if="Msg" type="danger" size="small">{{ Msg }}</el-text>
 </el-space>
 </template>
 
@@ -34,10 +35,11 @@ const getOpStat = async () => {
 onMounted(getOpStat);
 
 watch(sensor_op, (newValue) => {
-  if (newValue > 75) {
+  // r_wendu 来自 CGI 的 JSON 数值，Number() 兜底防字符串隐式转换
+  if (Number(newValue) > 75) {
     sensor_color.value = "danger";
   } else {
-    sensor_color.value = "success"; 
+    sensor_color.value = "success";
   }
 });
 </script>

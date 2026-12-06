@@ -19,6 +19,7 @@
 <script>
 import { ref, onMounted } from "vue";
 import req from "@/comm/request";
+import { ElMessage } from "element-plus";
 import tablereport from "@/components/TableReport.vue";
 import chartreport from "@/components/ChartReport.vue";
 
@@ -40,7 +41,7 @@ export default {
         }
       } catch (error) {
         console.error("获取用户列表失败:", error);
-        alert("获取用户失败，请检查网络或稍后再试。");
+        ElMessage.error("获取用户失败，请检查网络或稍后再试。");
       }
     };
 
@@ -55,7 +56,7 @@ export default {
 
     const handleSelect = async (item) => {
       if (!item?.uname) {
-        alert("无效的选择，请重新选择。");
+        ElMessage.error("无效的选择，请重新选择。");
         return;
       }
       loading.value = true;
@@ -65,7 +66,7 @@ export default {
       } catch (error) {
         // req 的响应拦截器 reject 的是已映射好的字符串，无需再读 error.response
         const errorMessage = typeof error === "string" ? error : (error?.message || "未知错误");
-        alert(`获取数据失败: ${errorMessage}，请稍后再试。`);
+        ElMessage.error(`获取数据失败: ${errorMessage}，请稍后再试。`);
       } finally {
         loading.value = false;
       }

@@ -69,7 +69,7 @@
 <script>
 import { ref, onMounted, reactive } from "vue";
 import req from "@/comm/request";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 
 export default {
   setup() {
@@ -139,18 +139,20 @@ export default {
     };
 
     const handleDelete = async (index) => {
-      const confirmation = confirm("确认删除该条数据吗？");
-      if (confirmation) {
-        const currentItem = tableData.value[index];
-        // exam_date 来自 el-date-picker 的 value-format="x"，是字符串毫秒时间戳
-        const timestamp = new Date(Number(currentItem.exam_date)).getTime();
-        req.delete(`/exam/${currentItem.id}?date=${timestamp}`).then(() => {
-          tableData.value.splice(index, 1);
-          ElMessage.success("删除成功");
+      try {
+        await ElMessageBox.confirm("确认删除该条数据吗？", "提示", { type: "warning" });
+      } catch {
+        return; // 用户取消
+      }
+      const currentItem = tableData.value[index];
+      // exam_date 来自 el-date-picker 的 value-format="x"，是字符串毫秒时间戳
+      const timestamp = new Date(Number(currentItem.exam_date)).getTime();
+      req.delete(`/exam/${currentItem.id}?date=${timestamp}`).then(() => {
+        tableData.value.splice(index, 1);
+        ElMessage.success("删除成功");
       }).catch(error => {
         ElMessage.error(error.message || error);
       });
-      }
     };
 
     const submitExamForm = () => {

@@ -8,6 +8,8 @@
         <el-text type="info">
           充电电流：<el-text :type="currentColor">{{ current }}</el-text> A
         </el-text>
+        <!-- 传感器数据 60s 轮询刷新，失败提示用内联文案避免弹窗刷屏 -->
+        <el-text v-if="sensorError" type="danger" size="small">{{ sensorError }}</el-text>
       </el-space>
     </header>
 
@@ -60,6 +62,7 @@ import req from "@/comm/request";
 const sensorEndpoint = "/sensor?tasknr=2";
 const voltage = ref("--");
 const current = ref("--");
+const sensorError = ref("");
 const chartError = ref("");
 const samples = ref([]);
 const recordDates = ref([]);
@@ -342,8 +345,11 @@ async function fetchSensorData() {
     if (!Array.isArray(taskValues)) throw new Error("接口响应格式无效，未找到 TaskValues");
     voltage.value = formatSensorValue(taskValues.find((item) => item.Name === "Voltage"));
     current.value = formatSensorValue(taskValues.find((item) => item.Name === "Current"));
+    sensorError.value = "";
   } catch (requestError) {
     console.error(requestError);
+    const message = typeof requestError === "string" ? requestError : requestError.message;
+    sensorError.value = `电压/电流获取失败：${message}`;
   }
 }
 
@@ -366,7 +372,7 @@ async function fetchPowerData() {
       typeof requestError === "string" && requestError.includes("获取返回码异常")
     ) {
       chartError.value =
-        "获取发电曲线失败：Failed to fetch。常见原因：自签名证书未信任（请在新标签页打开接口并信任证书）；跨域被拦截（需服务端返回 Access-Control-Allow-Origin 或同源部署）。";
+        "获取发电曲线失败：无法连接服务，请检查路由器 Web 服务是否正常";
     } else {
       const message = typeof requestError === "string" ? requestError : requestError.message;
       chartError.value = `获取发电曲线失败：${message}`;

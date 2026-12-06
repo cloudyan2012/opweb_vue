@@ -12,6 +12,7 @@
 
 <script setup>
 import req from "@/comm/request";
+import { ElMessage } from "element-plus";
 import { onMounted, ref } from "vue";
 
 // 走同源 CGI 代理：页面部署在 HTTPS(10443) 上，直接请求 HTTP 接口会被浏览器
@@ -50,6 +51,8 @@ const fetchSensorData = async () => {
     hum.value = nextHum;
   } catch (requestError) {
     console.error(requestError);
+    const message = typeof requestError === "string" ? requestError : requestError.message;
+    ElMessage.error(`获取传感器数据失败：${message}`);
   }
 };
 
