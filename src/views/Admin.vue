@@ -120,7 +120,13 @@ export default {
     const showForm = (index) => {
       if (index !== undefined) {
         const currentItem = tableData.value[index];
-        Object.assign(examForm, currentItem);
+        // 显式挑选可提交字段，避免把 tableData 里的 id/name 等展示字段一并回传
+        examForm.uid = currentItem.id;
+        examForm.comment = currentItem.comment;
+        examForm.exam_date = currentItem.exam_date;
+        examForm.chinese = currentItem.chinese;
+        examForm.mathematics = currentItem.mathematics;
+        examForm.english = currentItem.english;
         formTitle.value = "修改数据";
         disableInput.value = true;
       } else {
@@ -136,7 +142,8 @@ export default {
       const confirmation = confirm("确认删除该条数据吗？");
       if (confirmation) {
         const currentItem = tableData.value[index];
-        const timestamp = new Date(currentItem.exam_date).getTime();
+        // exam_date 来自 el-date-picker 的 value-format="x"，是字符串毫秒时间戳
+        const timestamp = new Date(Number(currentItem.exam_date)).getTime();
         req.delete(`/exam/${currentItem.id}?date=${timestamp}`).then(() => {
           tableData.value.splice(index, 1);
           ElMessage.success("删除成功");
@@ -147,7 +154,6 @@ export default {
     };
 
     const submitExamForm = () => {
-      console.log('submitExamForm called with examForm:', examForm);
       req.post("/exam", examForm).then(() => {
         getData();
         dialogFormVisible.value = false;
@@ -158,7 +164,7 @@ export default {
     };
 
     const timestampToYearMonth = (timestamp) => {
-     const date = new Date(timestamp);
+     const date = new Date(Number(timestamp));
      const year = date.getFullYear();
      const month = date.getMonth() + 1; // getMonth() 返回的是0-11，需要加1
      return `${year}.${month.toString().padStart(2, '0')}`; // 保证月份是两位数

@@ -51,13 +51,13 @@
 </template>
 
 <script setup>
-import axios from "axios";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import echarts from "@/comm/echarts";
 import req from "@/comm/request";
 
-// 走同源 CGI 代理：HTTPS 页面直接请求 HTTP 接口会被浏览器当作混合内容拦截
-const sensorEndpoint = "/cgi-bin/sensor?tasknr=2";
+// 走同源 CGI 代理：HTTPS 页面直接请求 HTTP 接口会被浏览器当作混合内容拦截。
+// 统一走 req 实例（baseURL 默认 /cgi-bin/），因此这里只写 /sensor?...。
+const sensorEndpoint = "/sensor?tasknr=2";
 const voltage = ref("--");
 const current = ref("--");
 const chartError = ref("");
@@ -239,6 +239,27 @@ function updateChart() {
   const values = visibleSamples.value.map((sample) => isPowerChart ? sample.power : sample.voltage);
   const minIndex = values.indexOf(Math.min(...values));
   const maxIndex = values.indexOf(Math.max(...values));
+  const unit = isPowerChart ? "W" : "V";
+  const makeMarkPoint = (name, index) => ({
+    name,
+    coord: [index, values[index]],
+    value: values[index],
+    symbol: "circle",
+    symbolSize: 9,
+    label: {
+      show: true,
+      position: "top",
+      distance: 6,
+      formatter: `${name}\n${Number(values[index]).toFixed(2)} ${unit}`,
+      color: "#2563eb",
+      fontSize: 11,
+      lineHeight: 14
+    }
+  });
+  // 只有一个采样点或所有值相同时，最高与最低是同一个点，只标一次
+  const markPointData = minIndex === maxIndex
+    ? [makeMarkPoint("最高/最低", maxIndex)]
+    : [makeMarkPoint("最低", minIndex), makeMarkPoint("最高", maxIndex)];
   const series = {
     name: isPowerChart ? "发电功率" : "电压",
     type: isPowerChart ? "line" : "bar",
@@ -246,6 +267,10 @@ function updateChart() {
     animation: false,
     smooth: true,
     showSymbol: false,
+    markPoint: {
+      animation: false,
+      data: markPointData
+    },
     ...(isPowerChart
       ? {
           lineStyle: { color: "#2563eb", width: 2 },
@@ -266,22 +291,14 @@ function updateChart() {
         }
       : {
           barMaxWidth: 24,
-          itemStyle: { color: "#2563eb", borderRadius: [4, 4, 0, 0] },
-          markPoint: {
-            symbolSize: 42,
-            label: { formatter: "{b}: {c}" },
-            data: [
-              { name: "最低", coord: [minIndex, values[minIndex]], value: values[minIndex] },
-              { name: "最高", coord: [maxIndex, values[maxIndex]], value: values[maxIndex] }
-            ]
-          }
+          itemStyle: { color: "#2563eb", borderRadius: [4, 4, 0, 0] }
         })
   };
 
   chartInstance.setOption({
     animation: false,
     color: ["#2563eb"],
-    grid: { left: 44, right: 16, top: 24, bottom: 42 },
+    grid: { left: 44, right: 16, top: 40, bottom: 42 },
     tooltip: {
       trigger: "axis",
       valueFormatter: (value) => `${Number(value).toFixed(2)} ${isPowerChart ? "W" : "V"}`
@@ -319,8 +336,9 @@ function formatSensorValue(item) {
 
 async function fetchSensorData() {
   try {
-    const response = await axios.get(sensorEndpoint, { timeout: 9000 });
-    const taskValues = response.data && response.data.TaskValues;
+    // req 的响应拦截器已直接返回 body，无需再取一层 .data
+    const data = await req.get(sensorEndpoint);
+    const taskValues = data && data.TaskValues;
     if (!Array.isArray(taskValues)) throw new Error("接口响应格式无效，未找到 TaskValues");
     voltage.value = formatSensorValue(taskValues.find((item) => item.Name === "Voltage"));
     current.value = formatSensorValue(taskValues.find((item) => item.Name === "Current"));

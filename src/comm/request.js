@@ -1,8 +1,14 @@
 import axios from "axios";
 
+// API 根路径默认使用同源相对路径：
+// - 开发环境：由 vite.config.js 的 /cgi-bin 代理转发到路由器
+// - 生产环境：页面与 CGI 同源于 https://192.168.88.254:10443
+// 若部署到非同源地址，可在 .env.local 中设置 VITE_API_BASE 覆盖（见 .env.example）。
+const API_BASE = import.meta.env.VITE_API_BASE || "/cgi-bin/";
+
 // 创建axios实例
 const req = axios.create({
-  baseURL: "https://op1.lan:10443/cgi-bin/",
+  baseURL: API_BASE,
   timeout: 9000
 });
 

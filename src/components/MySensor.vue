@@ -11,12 +11,13 @@
 
 
 <script setup>
-import axios from "axios";
+import req from "@/comm/request";
 import { onMounted, ref } from "vue";
 
 // 走同源 CGI 代理：页面部署在 HTTPS(10443) 上，直接请求 HTTP 接口会被浏览器
-// 当作混合内容(Mixed Content)拦截，必须经由路由器上的 /cgi-bin/sensor 转发
-const endpoint = "/cgi-bin/sensor?tasknr=1";
+// 当作混合内容(Mixed Content)拦截，必须经由路由器上的 /cgi-bin/sensor 转发。
+// 使用统一 req 实例（baseURL 默认 /cgi-bin/），因此这里只写 /sensor?...。
+const endpoint = "/sensor?tasknr=1";
 const temp = ref("--");
 const hum = ref("--");
 
@@ -33,8 +34,9 @@ const formatValue = (item) => {
 
 const fetchSensorData = async () => {
   try {
-    const response = await axios.get(endpoint, { timeout: 9000 });
-    const taskValues = response.data && response.data.TaskValues;
+    // req 的响应拦截器已直接返回 body，无需再取一层 .data
+    const data = await req.get(endpoint);
+    const taskValues = data && data.TaskValues;
     if (!Array.isArray(taskValues)) {
       throw new Error("接口响应格式无效，未找到 TaskValues");
     }

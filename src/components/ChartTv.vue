@@ -1,5 +1,6 @@
 <template>
   <div v-if="tvData" ref="chartDom" style="width: auto;height:80px;"></div>
+  <div v-else-if="chartError"><el-text class="mx-1" type="danger">获取开机记录失败：{{ chartError }}</el-text></div>
   <div v-else><el-text class="mx-1" type="danger">暂无数据</el-text></div>
 </template>
 
@@ -7,20 +8,23 @@
 <script>
 import echarts from '@/comm/echarts';
 import req from "@/comm/request";
-import { onMounted, ref } from 'vue';
+import { onMounted, onBeforeUnmount, ref } from 'vue';
 
 export default {
   name: 'ChartTv',
   setup() {
-    const chartDom = ref(null);  
+    const chartDom = ref(null);
     const tvData = ref(true);
+    const chartError = ref("");
+    let chartInstance = null;
+
     const getData = async () => {
       const res = await req.get("/logtv");
       return res.data;
     };
 
     const drawChart = (data) => {
-      const myChart = echarts.init(chartDom.value);      
+      chartInstance = echarts.init(chartDom.value);
       const xAxisData = data.map(item => item.time);
       const seriesData = data.map(item => item.stat);
       const option = {
@@ -64,20 +68,32 @@ export default {
         }]
       };
 
-      myChart.setOption(option);
+      chartInstance.setOption(option);
     };
 
     onMounted(async () => {
-      const data = await getData();
-      if (!data) {
-        tvData.value = false; 
-      } else {
-        drawChart(data);
+      try {
+        const data = await getData();
+        if (!data) {
+          tvData.value = false;
+        } else {
+          drawChart(data);
+        }
+      } catch (error) {
+        tvData.value = false;
+        chartError.value = typeof error === "string" ? error : (error?.message || "未知错误");
+      }
+    });
+
+    onBeforeUnmount(() => {
+      if (chartInstance) {
+        chartInstance.dispose();
+        chartInstance = null;
       }
     });
 
     return {
-      chartDom,tvData
+      chartDom, tvData, chartError
     };
   },
 };

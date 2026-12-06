@@ -54,19 +54,20 @@ export default {
     };
 
     const handleSelect = async (item) => {
-      loading.value = true;
       if (!item?.uname) {
         alert("无效的选择，请重新选择。");
         return;
       }
+      loading.value = true;
       try {
         const res = await req.get(`/exam/${item.uid}`);
         reportList.value = (res.data && Array.isArray(res.data)) ? res.data : [];
-        loading.value = false;
       } catch (error) {
-        const errorMessage =
-          error.response?.data?.message || error.message || "未知错误";
+        // req 的响应拦截器 reject 的是已映射好的字符串，无需再读 error.response
+        const errorMessage = typeof error === "string" ? error : (error?.message || "未知错误");
         alert(`获取数据失败: ${errorMessage}，请稍后再试。`);
+      } finally {
+        loading.value = false;
       }
     };
 
