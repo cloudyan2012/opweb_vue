@@ -1,7 +1,7 @@
 <template>
   <div v-if="tvData" ref="chartDom" style="width: auto;height:80px;"></div>
-  <div v-else-if="chartError"><el-text class="mx-1" type="danger">获取开机记录失败：{{ chartError }}</el-text></div>
-  <div v-else><el-text class="mx-1" type="danger">暂无数据</el-text></div>
+  <!-- 无数据/获取失败都用固定高度的灰色 “-” 占位，不显示红字，避免撑开卡片 -->
+  <div v-else class="tv-placeholder">-</div>
 </template>
 
 
@@ -15,7 +15,6 @@ export default {
   setup() {
     const chartDom = ref(null);
     const tvData = ref(true);
-    const chartError = ref("");
     let chartInstance = null;
 
     const getData = async () => {
@@ -80,8 +79,9 @@ export default {
           drawChart(data);
         }
       } catch (error) {
+        // 失败静默降级为 “-” 占位，只留控制台日志
+        console.error('获取开机记录失败:', error);
         tvData.value = false;
-        chartError.value = typeof error === "string" ? error : (error?.message || "未知错误");
       }
     });
 
@@ -93,9 +93,20 @@ export default {
     });
 
     return {
-      chartDom, tvData, chartError
+      chartDom, tvData
     };
   },
 };
 
 </script>
+
+<style scoped>
+.tv-placeholder {
+  display: flex;
+  height: 80px;
+  align-items: center;
+  justify-content: center;
+  color: #909399;
+  font-size: 14px;
+}
+</style>

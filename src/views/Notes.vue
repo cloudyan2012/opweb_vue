@@ -29,18 +29,27 @@
 
 <script>
 import { ref, computed, watchEffect } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+// 命令式调用的组件不会被 unplugin 自动引入样式，需手动引入，否则确认框无样式
+import "element-plus/es/components/message-box/style/css";
 
 export default {
   setup() {
       const todo = ref('');
       const todoList = ref(JSON.parse(localStorage.getItem('todoList')) || []);
-      const confirmAction = (message) => {
-            return window.confirm('确定执行删除操作吗？');
+      const confirmAction = async (message) => {
+            try {
+              await ElMessageBox.confirm(message, "提示", { type: "warning" });
+              return true;
+            } catch {
+              return false; // 用户取消
+            }
       };
       const handleAdd = () => {
           const trimmedTodo = todo.value.trim();
           if (!trimmedTodo) {
-              return alert('内容不能为空');
+              ElMessage.warning('内容不能为空');
+              return;
           }
           todoList.value.unshift({ content: trimmedTodo, done: false });
           todo.value = '';
@@ -52,15 +61,15 @@ export default {
           }
       };
 
-      const handleDelete = (index) => {
-        if (confirmAction()) {
+      const handleDelete = async (index) => {
+        if (await confirmAction('确定执行删除操作吗？')) {
           if (index >= 0 && index < todoList.value.length) {
               todoList.value.splice(index, 1);
           }}
       };
 
-      const handleClear = () => {
-          if (confirmAction()) {
+      const handleClear = async () => {
+          if (await confirmAction('确定执行删除操作吗？')) {
           todoList.value = todoList.value.filter(item => !item.done);
       }};
 
@@ -74,7 +83,7 @@ export default {
               localStorage.setItem('todoList', JSON.stringify(todoList.value));
           } catch (error) {
               console.error('保存数据出错:', error);
-              alert('保存数据失败，请检查浏览器的存储设置。');
+              ElMessage.error('保存数据失败，请检查浏览器的存储设置。');
           }
       });
 

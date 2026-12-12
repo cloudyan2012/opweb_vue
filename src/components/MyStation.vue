@@ -1,6 +1,7 @@
 <template>
   <section class="station-panel">
     <header class="station-header">
+      <!-- 传感器数据 60s 轮询：失败只写控制台，界面保持上一次读数（初始为 --），避免红字撑开卡片 -->
       <el-space wrap class="station-readings">
         <el-text type="info">
           当前电压：<el-text type="success">{{ voltage }}</el-text> V
@@ -8,8 +9,6 @@
         <el-text type="info">
           充电电流：<el-text :type="currentColor">{{ current }}</el-text> A
         </el-text>
-        <!-- 传感器数据 60s 轮询刷新，失败提示用内联文案避免弹窗刷屏 -->
-        <el-text v-if="sensorError" type="danger" size="small">{{ sensorError }}</el-text>
       </el-space>
     </header>
 
@@ -37,10 +36,7 @@
     </div>
 
     <div class="chart-container">
-      <div v-if="chartError" class="chart-message error-message">
-        <el-text type="danger">{{ chartError }}</el-text>
-      </div>
-      <div v-else-if="!visibleSamples.length" class="chart-message">
+      <div v-if="!visibleSamples.length" class="chart-message">
         {{ emptyMessage }}
       </div>
       <div v-show="visibleSamples.length" ref="chartDom" class="station-chart"></div>
@@ -62,8 +58,6 @@ import req from "@/comm/request";
 const sensorEndpoint = "/sensor?tasknr=2";
 const voltage = ref("--");
 const current = ref("--");
-const sensorError = ref("");
-const chartError = ref("");
 const samples = ref([]);
 const recordDates = ref([]);
 const chartType = ref("line");
@@ -345,11 +339,9 @@ async function fetchSensorData() {
     if (!Array.isArray(taskValues)) throw new Error("接口响应格式无效，未找到 TaskValues");
     voltage.value = formatSensorValue(taskValues.find((item) => item.Name === "Voltage"));
     current.value = formatSensorValue(taskValues.find((item) => item.Name === "Current"));
-    sensorError.value = "";
   } catch (requestError) {
+    // 失败不弹提示、不写红字：保留上一次成功读数（无数据时仍是 --）
     console.error(requestError);
-    const message = typeof requestError === "string" ? requestError : requestError.message;
-    sensorError.value = `电压/电流获取失败：${message}`;
   }
 }
 
@@ -365,18 +357,9 @@ async function fetchPowerData() {
     lastUpdated.value = latestSample
       ? formatClock(latestSample.timestamp, timeZone.value)
       : "";
-    chartError.value = "";
   } catch (requestError) {
-    if (
-      requestError instanceof TypeError && requestError.message.toLowerCase().includes("fetch") ||
-      typeof requestError === "string" && requestError.includes("获取返回码异常")
-    ) {
-      chartError.value =
-        "获取发电曲线失败：无法连接服务，请检查路由器 Web 服务是否正常";
-    } else {
-      const message = typeof requestError === "string" ? requestError : requestError.message;
-      chartError.value = `获取发电曲线失败：${message}`;
-    }
+    // 失败保留上一次成功的数据与图表；首次失败则显示 “今天暂无数据” 的空状态，不显示红字
+    console.error(requestError);
   }
 }
 
@@ -486,12 +469,6 @@ onBeforeUnmount(() => {
   color: #64748b;
   text-align: center;
   font-size: 14px;
-}
-
-.error-message {
-  color: #dc2626;
-  font-size: 12px;
-  line-height: 1.6;
 }
 
 .chart-footer {
