@@ -1,0 +1,1 @@
+import{aY as e,b0 as o}from"./index-CFHty32t.js";const r={setup(){const t=o();localStorage.removeItem("token"),t.push("/")}};function s(t,n,a,c,u,p){return null}const f=e(r,[["render",s]]);export{f as default};
